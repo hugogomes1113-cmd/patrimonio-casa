@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pt-PT" data-theme="light"><head><meta charset="utf-8">
+<title>Património da casa</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Despesas, faturas, consumos e património da casa, a dois.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icones/icone-192.png"><link rel="apple-touch-icon" href="icones/icone-180.png">
+<meta name="theme-color" content="#a9dcf5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Casa">
+<link rel="stylesheet" href="estilo.css"><script src="tema.js"></script></head>
+<body>
+<header><strong id="marca">Património da casa</strong><button id="sinc" data-a="sinc"></button><button class="ic" data-a="def" aria-label="Definições"></button></header>
+<main id="v" tabindex="-1"></main>
+<nav aria-label="Áreas" id="nav"></nav>
+<dialog id="dlg" aria-labelledby="dt"><form id="fm" novalidate></form></dialog>
+<div id="tip" hidden></div><div id="toast" role="status" hidden></div>
+<input type="file" id="fich" accept="application/pdf,image/jpeg,image/png" multiple hidden>
+<script src="dados.js"></script><script src="leitura.js"></script><script src="exemplo.js"></script><script src="app.js"></script>
+</body></html>
