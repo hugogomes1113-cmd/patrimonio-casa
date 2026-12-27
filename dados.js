@@ -5,7 +5,7 @@ const Dados = (() => {
   const K = 'pc-dados', KL = 'pc-ligacao', KV = 'pc-verificador';
   const le = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
   const esc = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true } catch { return false } };
-  let reg = le(K, {}), lig = le(KL, null), demo = false, tok = null, estado = 'local', erro = '', aSinc = null, outra = false, tm, ouvir = () => {};
+  let reg = le(K, {}), lig = le(KL, null), demo = false, tok = null, estado = 'local', erro = '', ultima = 0, aSinc = null, outra = false, tm, ouvir = () => {};
   const muda = (e, m = '') => { estado = e; erro = m; ouvir() };
 
   const todos = t => Object.values(reg).filter(r => r.t === t && !r.x);
@@ -81,12 +81,12 @@ const Dados = (() => {
     if (aSinc) { outra = true; return aSinc }
     muda('sinc');
     return aSinc = (async () => {
-      try { await troca(); ouvir(); if (await depois()) await troca(); muda('ok') }
+      try { await troca(); ouvir(); if (await depois()) await troca(); ultima = Date.now(); muda('ok') }
       catch (e) { console.error(e); muda(e.auth ? 'auth' : e instanceof TypeError || !navigator.onLine ? 'rede' : 'erro', e.message) }
       finally { aSinc = null; if (outra) { outra = false; agenda() } }
     })();
   };
   return { todos, obter, guarda, apaga, liga, regresso, codigo, usaCodigo, desliga, sincroniza, api, baixa, envia, lista, morada, junta,
-    get ligado() { return !!lig }, get estado() { return estado }, get erro() { return erro }, get demo() { return demo }, get vazio() { return !Object.keys(reg).length },
+    get ligado() { return !!lig }, get estado() { return estado }, get ultima() { return ultima }, get erro() { return erro }, get demo() { return demo }, get vazio() { return !Object.keys(reg).length },
     aoMudar(f) { ouvir = f }, aoSincronizar(f) { depois = f }, exemplo(l) { demo = true; reg = Object.fromEntries(l.map((r, i) => [r.id || 'e' + i, { ...r, id: r.id || 'e' + i, m: i }])) } };
 })();
