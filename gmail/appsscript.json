@@ -4,10 +4,13 @@
   "runtimeVersion": "V8",
   "dependencies": {
     "enabledAdvancedServices": [
-      { "userSymbol": "Gmail", "version": "v1", "serviceId": "gmail" }
+      { "userSymbol": "Gmail", "version": "v1", "serviceId": "gmail" },
+      { "userSymbol": "Drive", "version": "v3", "serviceId": "drive" }
     ]
   },
+  "webapp": { "executeAs": "USER_ACCESSING", "access": "ANYONE" },
   "oauthScopes": [
+    "https://www.googleapis.com/auth/drive.file",
     "https://www.googleapis.com/auth/gmail.readonly",
     "https://www.googleapis.com/auth/script.external_request",
     "https://www.googleapis.com/auth/script.scriptapp"

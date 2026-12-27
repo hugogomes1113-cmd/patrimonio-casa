@@ -2,7 +2,7 @@
 
 App web para duas pessoas: gastos, faturas do Gmail, consumos e património. Funciona no computador e no telemóvel.
 
-Este repositório tem só o programa. Os dados e as faturas ficam no vosso Dropbox, nunca aqui.
+Este repositório tem só o programa. Os dados ficam no vosso Dropbox e as faturas na vossa Drive, nunca aqui.
 
 ## 1. Pôr a app online (GitHub Pages)
 
@@ -21,18 +21,26 @@ No iPhone, juntem primeiro a app ao ecrã principal (Partilhar > Adicionar ao ec
 
 O código dá acesso à pasta da app no Dropbox. Não o partilhem com mais ninguém nem o ponham neste repositório. Para o anular, desliguem a app nas definições da conta Dropbox.
 
-## 3. Juntar contas Gmail
+## 3. Ligar contas Gmail
 
-**Definições > Juntar conta Gmail**, uma vez por conta, no computador. Cada conta fica com um pequeno programa próprio no Google Apps Script que, de hora a hora, procura faturas e põe-nas no Dropbox com o anexo. Só lê emails.
+**Uma vez só, no computador:** em **Definições > Ligar uma conta Gmail**, a app mostra os passos para montar o programa no Google. No fim, colem na app o URL que o Google dá.
 
-Para retirar uma conta: em script.google.com, apaguem o projeto dessa conta.
+**Em cada conta:** abram o link que a app mostra, autorizem e carreguem em **Ligar**. Funciona também no telemóvel. Na mesma página escolhe-se se as faturas ficam na Drive dessa conta; muda-se depois em **Definições**.
 
-## O que fica no Dropbox
+De 15 em 15 minutos, o programa procura faturas e entrega-as à app. Só lê emails, e na Drive só mexe no que ele próprio cria. O link é só para vocês.
 
+Para retirar uma conta: nas [ligações da Conta Google](https://myaccount.google.com/connections), removam o acesso do projeto.
+
+## Onde fica cada coisa
+
+**Na Drive da conta escolhida**
+- `Faturas / 2026 / 12 Dezembro`: anexos das faturas anotadas
+
+**No Dropbox**
 - `dados.json`: gastos, contas, bens e definições
-- `Faturas/ano/mês`: anexos das faturas anotadas
-- `entrada`: faturas por anotar
-- `contas`: última procura de cada Gmail
+- `entrada`: faturas por anotar, com o anexo à espera
+- `arquivar` e `arquivadas`: recados entre a app e o programa
+- `contas` e `drive.json`: contas ligadas e conta da Drive
 
 O Dropbox guarda versões anteriores, úteis se for preciso recuperar o `dados.json`.
 
