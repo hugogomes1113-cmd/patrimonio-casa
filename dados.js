@@ -6,13 +6,13 @@ const Dados = (() => {
   const le = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
   const esc = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true } catch { return false } };
   let reg = le(K, {}), lig = le(KL, null), demo = false, tok = null, estado = 'local', erro = '', ultima = 0, aSinc = null, outra = false, tm, ouvir = () => {};
-  const muda = (e, m = '') => { estado = e; erro = m; ouvir() };
+  const muda = (e, m = '') => { estado = e; erro = m; ouvir(false) };
 
   const todos = t => Object.values(reg).filter(r => r.t === t && !r.x);
   const obter = id => reg[id] && !reg[id].x ? reg[id] : null;
   const guarda = (...rs) => {
     for (const r of rs) { const id = r.id || crypto.randomUUID(); reg[id] = { ...r, id, m: Math.max(Date.now(), (reg[id]?.m || 0) + 1) } }
-    const ok = demo || esc(K, reg); ouvir(); agenda();
+    const ok = demo || esc(K, reg); ouvir(true); agenda();
     if (!ok) throw Error('Este dispositivo não tem espaço para guardar.');
   };
   const apaga = id => reg[id] && guarda({ id, t: reg[id].t, x: 1 });
@@ -68,7 +68,7 @@ const Dados = (() => {
       let rem = {}, rev = null;
       try { const f = await baixa('/dados.json'); rev = f.rev; rem = JSON.parse(new TextDecoder().decode(f.buf)).registos; if (!rem || typeof rem !== 'object') throw Error('O ficheiro dados.json do Dropbox está danificado. Recuperem uma versão anterior no Dropbox.') }
       catch (e) { if (!/not_found/.test(e.tag || '')) throw e instanceof SyntaxError ? Error('O ficheiro dados.json do Dropbox está danificado. Recuperem uma versão anterior no Dropbox.') : e }
-      reg = junta(reg, rem); esc(K, reg);
+      if (Object.keys(rem).some(id => !reg[id] || rem[id].m > reg[id].m)) { reg = junta(reg, rem); esc(K, reg); ouvir(true) }
       if (rev && Object.keys(reg).every(id => rem[id] && rem[id].m === reg[id].m)) return;
       try { await envia('/dados.json', JSON.stringify({ versao: 1, registos: reg }), rev ? { '.tag': 'update', update: rev } : 'add'); return }
       catch (e) { if (!/conflict/.test(e.tag || '')) throw e }
@@ -81,7 +81,7 @@ const Dados = (() => {
     if (aSinc) { outra = true; return aSinc }
     muda('sinc');
     return aSinc = (async () => {
-      try { await troca(); ouvir(); if (await depois()) await troca(); ultima = Date.now(); muda('ok') }
+      try { await troca(); if (await depois()) await troca(); ultima = Date.now(); muda('ok') }
       catch (e) { console.error(e); muda(e.perm ? 'perm' : e.auth ? 'auth' : e instanceof TypeError || !navigator.onLine ? 'rede' : 'erro', e.message) }
       finally { aSinc = null; if (outra) { outra = false; agenda() } }
     })();

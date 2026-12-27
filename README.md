@@ -48,7 +48,8 @@ O Dropbox guarda versões anteriores, úteis se for preciso recuperar o `dados.j
 
 - `app.js`: ecrãs e ações
 - `dados.js`: dados e sincronização
-- `leitura.js`: leitura das faturas
+- `leitura.js` e `leitor.js`: leitura das faturas, em segundo plano
+- `versao.js`: número da versão, a subir em cada alteração
 - `estilo.css`: aspeto
 - `gmail/`: programa para o Google Apps Script
 

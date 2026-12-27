@@ -28,7 +28,7 @@ function ligar(quem, naDrive) {
   else if (contaDrive(token) === conta) enviar(token, '/drive.json', json({ conta: '' }));
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('correr').timeBased().everyMinutes(15).create();
-  presenca(token, conta);
+  presenca(token, conta, { aLer: Date.now() });
 }
 
 function correr() {
@@ -37,6 +37,7 @@ function correr() {
   try {
     const token = tokenDropbox(), conta = minhaConta(), novas = procurar(token, conta);
     if (contaDrive(token) === conta) arquivar(token, conta);
+    props().setProperty('visto', String(Date.now()));
     presenca(token, conta);
     return novas;
   } finally { tranca.releaseLock(); }
@@ -86,9 +87,10 @@ function procurar(token, conta) {
     (r.messages || []).forEach(m => ids.push(m.id));
     pagina = r.nextPageToken;
   } while (pagina);
+  const porLer = ids.reverse().filter(id => vistos.indexOf(id) < 0);
   // do mais antigo para o mais recente: se o tempo acabar, a próxima vez continua daqui
-  for (const id of ids.reverse()) {
-    if (vistos.indexOf(id) >= 0) continue;
+  for (const id of porLer) {
+    if (novas % 8 === 0) presenca(token, conta, { aLer: Date.now(), feitos: novas, total: porLer.length }); // a app mostra que está a procurar
     if (Date.now() - inicio > 200000) break;
     const quando = tratar(id, conta, quem, token);
     desde = Math.max(desde, Math.floor(quando / 1000));
@@ -140,7 +142,7 @@ function tokenDropbox() {
 function props() { return PropertiesService.getUserProperties(); }
 function minhaConta() { return Gmail.Users.getProfile('me').emailAddress; }
 function json(o) { return Utilities.newBlob(JSON.stringify(o)).getBytes(); }
-function presenca(token, conta) { enviar(token, '/contas/' + conta.replace(/[^\w.@+-]/g, '_') + '.json', json({ conta: conta, quem: props().getProperty('quem') || 'c', visto: Date.now() })); }
+function presenca(token, conta, extra) { enviar(token, '/contas/' + conta.replace(/[^\w.@+-]/g, '_') + '.json', json({ conta: conta, quem: props().getProperty('quem') || 'c', visto: Number(props().getProperty('visto')) || 0, ...extra })); }
 function contaDrive(token) { const b = baixar(token, '/drive.json'); try { return b ? JSON.parse(b.getDataAsString('UTF-8')).conta || '' : ''; } catch (e) { return ''; } }
 function ascii(o) { return JSON.stringify(o).replace(/[\u007f-\uffff]/g, c => '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4)); }
 // devolve null se o ficheiro não existir

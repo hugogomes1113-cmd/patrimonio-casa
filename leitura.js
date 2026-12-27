@@ -49,10 +49,14 @@ const Leitura = (() => {
   const libs = () => pr ??= Promise.all([lib('lib/pdf.min.js'), lib('lib/jsQR.js')]).then(() => { pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js' }).catch(e => { pr = null; throw e });
   const abrePdf = async buf => { await libs(); return pdfjsLib.getDocument({ data: buf.slice(0), isEvalSupported: false }).promise };
   const pinta = async (doc, n, esc) => { const p = await doc.getPage(n), v = p.getViewport({ scale: esc }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; await p.render({ canvasContext: c.getContext('2d', { willReadFrequently: true }), viewport: v }).promise; return c };
-  // procura o QR fiscal; se aparecer outro (MB WAY, publicidade), tapa-o e continua
-  const qrDe = c => { const x = c.getContext('2d', { willReadFrequently: true }); for (let k = 0; k < 4; k++) { const r = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height); if (!r) return null; if (lerQR(r.data)) return r.data; const l = Object.values(r.location).filter(p => p && p.x != null), a = l.map(p => p.x), b = l.map(p => p.y); x.fillStyle = '#fff'; x.fillRect(Math.min(...a) - 8, Math.min(...b) - 8, Math.max(...a) - Math.min(...a) + 16, Math.max(...b) - Math.min(...b) + 16) } return null };
-  const pdf = async buf => { const d = await abrePdf(buf); let texto = '', qr = null; for (let i = 1; i <= Math.min(4, d.numPages); i++) { const c = await (await d.getPage(i)).getTextContent(); texto += c.items.map(x => x.str + (x.hasEOL ? '\n' : ' ')).join('') + '\n'; if (!qr) qr = qrDe(await pinta(d, i, 2.5)) } d.destroy(); return { texto: texto.slice(0, 20000), qr } };
-  const imagem = async blob => { await libs(); const b = await createImageBitmap(blob), k = Math.min(1, 1800 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = b.width * k; c.height = b.height * k; c.getContext('2d', { willReadFrequently: true }).drawImage(b, 0, 0, c.width, c.height); return { texto: '', qr: qrDe(c) } };
-  const ficheiro = async (buf, nome) => { try { return /\.pdf$/i.test(nome) ? await pdf(buf) : await imagem(new Blob([buf])) } catch (e) { return { texto: '', qr: null, erro: e?.name === 'PasswordException' ? 'O PDF tem palavra-passe. Vejam o valor no original.' : 'Não consegui ler o anexo. Vejam o original.' } } };
+  let tr = null, nid = 0; const esperas = new Map();
+  const fimT = () => { tr?.terminate(); tr = false; for (const f of esperas.values()) f.mal(Object.assign(Error('worker'), { semWorker: true })); esperas.clear() };
+  const naPagina = async (buf, nome) => { await libs(); if (typeof Leitor === 'undefined') await lib('leitor.js'); return Leitor.ler(buf, nome) };
+  const emFundo = (buf, nome) => new Promise((bem, mal) => {
+    if (tr === null) try { tr = new Worker('leitor.js'); tr.onmessage = e => { const f = esperas.get(e.data.id); if (!f) return; esperas.delete(e.data.id); clearTimeout(f.t); e.data.erro ? f.mal(Object.assign(Error(e.data.msg), { name: e.data.erro })) : f.bem(e.data.r) }; tr.onerror = fimT } catch { tr = false }
+    if (!tr) return mal(Object.assign(Error('worker'), { semWorker: true }));
+    const id = ++nid; esperas.set(id, { bem, mal, t: setTimeout(() => { esperas.delete(id); mal(Error('demorou')) }, 45000) }); tr.postMessage({ id, buf, nome });
+  });
+  const ficheiro = async (buf, nome) => { try { try { return await emFundo(buf, nome) } catch (e) { if (!e.semWorker && !/OffscreenCanvas|document|not defined|undefined/i.test(e.message)) throw e; return await naPagina(buf.slice(0), nome) } } catch (e) { return { texto: '', qr: null, erro: e?.name === 'PasswordException' ? 'O PDF tem palavra-passe. Vejam o valor no original.' : 'Não consegui ler o anexo. Vejam o original.' } } };
   return { CAT, UN, norm, iso, okD, num, lerQR, analisa, ficheiro, abrePdf, pinta };
 })();
