@@ -56,7 +56,7 @@ const Dados = (() => {
     tok = { a: j.access_token, ate: Date.now() + (j.expires_in - 120) * 1000 }; return tok.a;
   };
   const ascii = o => JSON.stringify(o).replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
-  const falha = async r => { const t = await r.text(); let j = {}; try { j = JSON.parse(t) } catch {} if (r.status === 401) tok = null; return Object.assign(Error(j.error_summary || t || r.status), { s: r.status, tag: j.error_summary || '', auth: r.status === 401 }) };
+  const falha = async r => { const t = await r.text(); let j = {}; try { j = JSON.parse(t) } catch {} if (r.status === 401) tok = null; return Object.assign(Error(j.error_summary || t || r.status), { s: r.status, tag: j.error_summary || '', perm: /missing_scope|required scope/.test(t), auth: r.status === 401 }) };
   const api = async (c, a) => { const r = await fetch('https://api.dropboxapi.com/2/' + c, { method: 'POST', headers: { Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' }, body: JSON.stringify(a) }); if (!r.ok) throw await falha(r); return r.json() };
   const baixa = async path => { const r = await fetch('https://content.dropboxapi.com/2/files/download', { method: 'POST', headers: { Authorization: 'Bearer ' + await token(), 'Dropbox-API-Arg': ascii({ path }) } }); if (!r.ok) throw await falha(r); return { buf: await r.arrayBuffer(), rev: JSON.parse(r.headers.get('dropbox-api-result') || '{}').rev } };
   const envia = async (path, corpo, mode = 'add', autorename = false) => { const r = await fetch('https://content.dropboxapi.com/2/files/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': ascii({ path, mode, autorename, mute: true }) }, body: corpo }); if (!r.ok) throw await falha(r); return r.json() };
@@ -82,11 +82,11 @@ const Dados = (() => {
     muda('sinc');
     return aSinc = (async () => {
       try { await troca(); ouvir(); if (await depois()) await troca(); ultima = Date.now(); muda('ok') }
-      catch (e) { console.error(e); muda(e.auth ? 'auth' : e instanceof TypeError || !navigator.onLine ? 'rede' : 'erro', e.message) }
+      catch (e) { console.error(e); muda(e.perm ? 'perm' : e.auth ? 'auth' : e instanceof TypeError || !navigator.onLine ? 'rede' : 'erro', e.message) }
       finally { aSinc = null; if (outra) { outra = false; agenda() } }
     })();
   };
   return { todos, obter, guarda, apaga, liga, regresso, codigo, usaCodigo, desliga, sincroniza, api, baixa, envia, lista, morada, junta,
-    get ligado() { return !!lig }, get estado() { return estado }, get ultima() { return ultima }, get erro() { return erro }, get demo() { return demo }, get vazio() { return !Object.keys(reg).length },
+    get chave() { return lig?.k || '' }, get ligado() { return !!lig }, get estado() { return estado }, get ultima() { return ultima }, get erro() { return erro }, get demo() { return demo }, get vazio() { return !Object.keys(reg).length },
     aoMudar(f) { ouvir = f }, aoSincronizar(f) { depois = f }, exemplo(l) { demo = true; reg = Object.fromEntries(l.map((r, i) => [r.id || 'e' + i, { ...r, id: r.id || 'e' + i, m: i }])) } };
 })();
