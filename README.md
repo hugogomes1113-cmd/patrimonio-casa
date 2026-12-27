@@ -25,7 +25,7 @@ O código dá acesso à pasta da app no Dropbox. Não o partilhem com mais ningu
 
 **Uma vez só, no computador:** em **Definições > Ligar uma conta Gmail**, a app mostra os passos para montar o programa no Google. No fim, colem na app o URL que o Google dá.
 
-**Em cada conta:** abram o link que a app mostra, autorizem e carreguem em **Ligar**. Funciona também no telemóvel. Na mesma página escolhe-se se as faturas ficam na Drive dessa conta; muda-se depois em **Definições**.
+**Em cada conta:** primeiro, se não for a conta que montou o programa, partilhem com ela o projeto do Google como Leitor (sem isso, a procura automática falha). Quem o lê vê o código de ligação ao Dropbox, por isso só com contas vossas. Depois abram o link que a app mostra, autorizem e carreguem em **Ligar**. Funciona também no telemóvel. Na mesma página escolhe-se se as faturas ficam na Drive dessa conta; muda-se depois em **Definições**.
 
 De 15 em 15 minutos, o programa procura faturas e entrega-as à app. Só lê emails, e na Drive só mexe no que ele próprio cria. O link é só para vocês.
 
