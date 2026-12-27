@@ -10,6 +10,7 @@ const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julh
 
 // --- página que cada conta abre uma vez ---
 function doGet() {
+  todasPermissoes();
   const conta = minhaConta(), ligada = ScriptApp.getProjectTriggers().length > 0, drive = contaDrive(tokenDropbox());
   const e = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   return HtmlService.createHtmlOutput('<style>body{font:18px/1.5 system-ui,sans-serif;max-width:460px;margin:0 auto;padding:28px 18px;color:#2b1f45}h1{font-size:28px;line-height:1.15}label{display:flex;gap:10px;align-items:center;padding:8px 0}input{width:22px;height:22px}button{font:inherit;font-weight:700;border:0;border-radius:99px;padding:14px 26px;background:#d63f1d;color:#fff;margin-top:14px}button:disabled{opacity:.5}.d{margin-top:16px;padding-top:12px;border-top:2px solid #e0d9ec}</style>'
@@ -21,7 +22,11 @@ function doGet() {
     .setTitle('Ligar conta Gmail').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
+// se faltar alguma permissão, a Google volta a pedi-la; sem todas, a procura automática não arranca
+function todasPermissoes() { if (ScriptApp.requireAllScopes) ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL); }
+
 function ligar(quem, naDrive) {
+  todasPermissoes();
   const conta = minhaConta(), token = tokenDropbox();
   props().setProperty('quem', /^[abc]$/.test(quem) ? quem : 'c');
   if (naDrive) enviar(token, '/drive.json', json({ conta: conta }));
