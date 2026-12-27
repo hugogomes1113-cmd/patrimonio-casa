@@ -38,7 +38,7 @@ Para retirar uma conta: nas [ligações da Conta Google](https://myaccount.googl
 
 **No Dropbox**
 - `dados.json`: gastos, contas, bens e definições
-- `entrada`: faturas por anotar, com o anexo à espera
+- `entrada`: faturas por anotar, com o anexo à espera, e ignoradas durante 30 dias
 - `arquivar` e `arquivadas`: recados entre a app e o programa
 - `contas` e `drive.json`: contas ligadas e conta da Drive
 
