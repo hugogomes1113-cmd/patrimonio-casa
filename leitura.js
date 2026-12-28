@@ -23,6 +23,18 @@ const Leitura = (() => {
   const semRodape = t => t.replace(/capital (?:social|estatutario|share)[^\n]{0,60}?\d[\d., ]*(?:\s*(?:€|eur\w*))?/g, ' ').replace(/(?:€|eur)?\s*\d[\d., ]*\s*(?:€|eur\w*)?\s*(?:de |of )?(?:capital social|share capital)/g, ' ');
   // valores de campanhas, limites e saldos, quando não há nenhum "total" por onde escolher
   const PROMO = /(?:superior|acima|a partir|minim|desconto|vale de|saldo|plafond|limite|poup|ganh|oferta|cashback|ate|gratis em|gratuitos? em)[^\n\d]{0,30}$/;
+  // avisos de pagamento com cartão enviados pelo banco: "No dia 29-09-2026, fez um pagamento com o seu cartão de débito no valor de 6.30 EUR em FARMACIA X."
+  const BANCO = /(^|\.)(bancobpi|cgd|millenniumbcp|santander|novobanco|montepio|bancomontepio|activobank|creditoagricola|bankinter|bancoctt|revolut|wise|moey|n26)\.(pt|com)$/;
+  const INTERMEDIARIO = /(^|\.)(paypal|stripe|klarna|sibs|mbway|easypay|ifthenpay|eupago|hipay)\.\w+$/;
+  const LOJAS = [[/restaurant|\bcafe|cafetaria|pastelaria|padaria|pizz|mcdonald|burger|snack|\bbar\b|churrasq|tasca|gelat|glovo|uber ?eats/, 10], [/supermerc|minipreco|intermarche|\bmercado\b|\btalho|frutaria|\baldi\b|\bspar\b|meu super|froiz/, 5], [/combust|gasolin|\bposto\b|\bbp\b|cepsa|estaciona|parque|portagen|\bmetro\b|\bstcp\b|carris|\btaxi/, 6], [/farmac|clinica|dentar|dentist|hospital|\botica|laborator|fisio|wells/, 7], [/ginasio|fitness|cinema|\bfnac\b|decathlon|sport|teatro|museu/, 11], [/\bikea\b|leroy|\baki\b|bricomarche|conforama|\bjom\b/, 4], [/escola|colegio|creche|livraria|papelaria|universidade/, 9]];
+  const titulo = s => s.replace(/\s+/g, ' ').trim().toLowerCase().replace(/(^|[\s\-/(.])([a-zà-ú])/g, (m, a, b) => a + b.toUpperCase());
+  const cartao = (o, t, mail) => {
+    if (!BANCO.test(mail)) return null;
+    const m = /(?:no dia|em) (\d{1,2}[-\/.]\d{1,2}[-\/.]\d{4}),? (?:fez|efetuou|efectuou|realizou) (?:um pagamento|uma compra)[^€]{0,90}? (?:no valor|no montante) de (\d[\d.,]*\d) ?(eur\w*|€|[a-z]{3}) em (.{2,200})/.exec(t.replace(/\s+/g, ' ').trim());
+    if (!m) return null;
+    const cru = (m[4].match(/^(.{2,60}?)\.? (?:caso|se) nao reconhec/) || m[4].match(/^(.{2,60}?)(?:\. |\.?$)/) || [0, m[4].slice(0, 60)])[1].trim(), k = 'loja-' + cru.replace(/[^a-z]+/g, ' ').trim().replace(/ /g, '-').slice(0, 60), regra = o.regras?.[k], f = FORN.find(x => x[0].test(cru)), l = LOJAS.find(x => x[0].test(cru)), eur = /^(eur|€)/.test(m[3]);
+    return { nome: regra?.nome || titulo(cru), categoria: regra?.categoria || (l ? CAT[l[1]] : f ? CAT[f[2]] : 'Outros'), quem: regra?.quem || null, valor: din(m[2]), data: data(m[1]) || o.data, vencimento: null, numero: null, consumo: null, unidade: null, aviso: eur ? null : 'O pagamento foi em ' + m[3].toUpperCase() + '. Ponham o valor em euros.', qr: false, cartao: true, chaves: [k] };
+  };
   const MAXIMO = 100000;
   const lerQR = s => {
     if (!/^A:\d{9}\*/.test(s || '')) return null;
@@ -32,7 +44,8 @@ const Leitura = (() => {
   };
   // o: {texto, qr, de, assunto, data, regras}
   const analisa = o => {
-    const t = semRodape(norm(o.texto).replace(/m³/g, 'm3').replace(/[ \t\u00a0\u202f\u2009]+/g, ' ')), cab = norm(o.de + ' ' + o.assunto), q = lerQR(o.qr);
+    const t = semRodape(norm(o.texto).replace(/m³/g, 'm3').replace(/[ \t\u00a0\u202f\u2009]+/g, ' ')), cab = norm(o.de + ' ' + o.assunto), q = lerQR(o.qr), mail = (/[\w.+-]+@([\w.-]+)/.exec(norm(o.de)) || [])[1] || '', pag = q ? null : cartao(o, t, mail);
+    if (pag) return pag;
     let valor = q?.valor ?? null, aviso = null;
     if (valor == null) {
       for (const rx of [/(?:total|valor|montante|importancia|quantia|importe) (?:total )?(?:a|por) (?:pagar|debitar|cobrar|liquidar|abonar)|valor do debito/g, /total (?:da |do |de la )?(?:fatura|factura|documento|recibo|encomenda|pedido)\b|valor (?:da |total da )?(?:fatura|factura)|montante (?:total|da fatura)|importe total|valor total/g, /total pago|total pagado|valor pago|importe pagado|amount (?:due|paid)|total (?:due|paid)|(?:order|grand) total/g]) if ((valor = perto(t, rx, euros)) != null) break;
@@ -42,8 +55,7 @@ const Leitura = (() => {
     }
     const dia = q?.data || perto(t, /data (?:de )?(?:emissao|da fatura|fatura|do documento)|fecha (?:de )?(?:la )?(?:factura|emision|expedicion)|emitid[ao] (?:em|a)|issue date|invoice date/g, data, 40) || (okD(o.data) ? o.data : null);
     const venc = perto(t, /(?:data[ -])?limite (?:de |para )?pagamento|data de vencimento|vencimento|pagar ate|pagamento ate|sera debitad[ao]|data (?:do |de )?debito|due date/g, data, 60);
-    const mail = (/[\w.+-]+@([\w.-]+)/.exec(norm(o.de)) || [])[1] || '';
-    const chaves = [q?.nif && 'nif-' + q.nif, mail && !/^(gmail|hotmail|outlook|icloud|sapo|live)\./.test(mail) && 'de-' + mail].filter(Boolean);
+    const chaves = [q?.nif && 'nif-' + q.nif, mail && !/^(gmail|hotmail|outlook|icloud|sapo|live)\./.test(mail) && !BANCO.test(mail) && !INTERMEDIARIO.test(mail) && 'de-' + mail].filter(Boolean);
     const regra = chaves.map(k => o.regras?.[k]).find(Boolean);
     const pessoal = !mail || /^(gmail|hotmail|outlook|icloud|sapo|live|yahoo)\./.test(mail), limpo = t.replace(/portugal continente[^\n]*|continente e ilhas/g, '');
     const f = FORN.find(x => x[0].test(cab)) || (pessoal ? FORN.find(x => !x[3] && x[0].test(limpo.slice(0, 1500))) : null);
@@ -73,5 +85,5 @@ const Leitura = (() => {
     const id = ++nid; esperas.set(id, { bem, mal, t: setTimeout(() => { esperas.delete(id); mal(Error('demorou')) }, 45000) }); tr.postMessage({ id, buf, nome });
   });
   const ficheiro = async (buf, nome) => { try { try { return await emFundo(buf, nome) } catch (e) { if (!e.semWorker && !/OffscreenCanvas|document|not defined|undefined/i.test(e.message)) throw e; return await naPagina(buf.slice(0), nome) } } catch (e) { return { texto: '', qr: null, erro: e?.name === 'PasswordException' ? 'O PDF tem palavra-passe. Vejam o valor no original.' : 'Não consegui ler o anexo. Vejam o original.' } } };
-  return { VERSAO: 3, CAT, UN, norm, iso, okD, num, lerQR, analisa, ficheiro, abrePdf, pinta };
+  return { VERSAO: 4, CAT, UN, norm, iso, okD, num, lerQR, analisa, ficheiro, abrePdf, pinta };
 })();

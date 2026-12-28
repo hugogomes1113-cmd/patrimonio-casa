@@ -6,6 +6,9 @@
 const LIGACAO = '__CODIGO__';
 const DIAS_INICIAIS = 90;
 const PESQUISA = '{fatura factura "fatura-recibo" recibo invoice receipt "débito direto" "valor a pagar"} -in:sent -in:drafts {has:attachment -category:promotions}';
+// avisos do banco sobre pagamentos com cartão
+const CARTAO = '"pagamento com o seu cartão" from:(bancobpi.pt) -in:sent -in:drafts';
+const DIAS_CARTAO = 30;
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
 // --- página que cada conta abre uma vez ---
@@ -40,7 +43,7 @@ function correr() {
   const tranca = LockService.getUserLock();
   if (!tranca.tryLock(1000)) return 0;
   try {
-    const token = tokenDropbox(), conta = minhaConta(), novas = procurar(token, conta) + reler(token, conta);
+    const token = tokenDropbox(), conta = minhaConta(), novas = procurar(token, conta, PESQUISA, '', DIAS_INICIAIS) + procurar(token, conta, CARTAO, 'Cartao', DIAS_CARTAO) + reler(token, conta);
     if (contaDrive(token) === conta) arquivar(token, conta);
     props().setProperty('visto', String(Date.now()));
     presenca(token, conta);
@@ -81,14 +84,15 @@ function pasta(nome, dentro, chave) {
 }
 
 // --- procura no Gmail ---
-function procurar(token, conta) {
+// cada pesquisa guarda onde ficou, com o seu próprio sufixo
+function procurar(token, conta, pesquisa, sufixo, dias) {
   const inicio = Date.now(), quem = props().getProperty('quem') || 'c';
-  let desde = Number(props().getProperty('desde')) || Math.floor(inicio / 1000) - DIAS_INICIAIS * 86400;
-  let vistos = JSON.parse(props().getProperty('vistos') || '[]'), novas = 0, pagina;
+  let desde = Number(props().getProperty('desde' + sufixo)) || Math.floor(inicio / 1000) - dias * 86400;
+  let vistos = JSON.parse(props().getProperty('vistos' + sufixo) || '[]'), novas = 0, pagina;
   const ids = [];
   do {
     // uma hora de sobreposição, para não perder emails que chegam fora de ordem
-    const r = Gmail.Users.Messages.list('me', { q: PESQUISA + ' after:' + (desde - 3600), maxResults: 100, pageToken: pagina });
+    const r = Gmail.Users.Messages.list('me', { q: pesquisa + ' after:' + (desde - 3600), maxResults: 100, pageToken: pagina });
     (r.messages || []).forEach(m => ids.push(m.id));
     pagina = r.nextPageToken;
   } while (pagina);
@@ -96,11 +100,11 @@ function procurar(token, conta) {
   // do mais antigo para o mais recente: se o tempo acabar, a próxima vez continua daqui
   for (const id of porLer) {
     if (novas % 8 === 0) presenca(token, conta, { aLer: Date.now(), feitos: novas, total: porLer.length }); // a app mostra que está a procurar
-    if (Date.now() - inicio > 200000) break;
+    if (Date.now() - inicio > (sufixo ? 60000 : 130000)) break;
     const quando = tratar(id, conta, quem, token);
     desde = Math.max(desde, Math.floor(quando / 1000));
     vistos = vistos.concat(id).slice(-300);
-    props().setProperties({ desde: String(desde), vistos: JSON.stringify(vistos) });
+    props().setProperties({ ['desde' + sufixo]: String(desde), ['vistos' + sufixo]: JSON.stringify(vistos) });
     novas++;
   }
   return novas;
@@ -113,7 +117,7 @@ function reler(token, conta) {
   let ids = [];
   try { ids = JSON.parse(b.getDataAsString('UTF-8')).ids.filter(i => /^[0-9a-f]+$/i.test(i)); } catch (e) { }
   const quem = props().getProperty('quem') || 'c', total = ids.length;
-  while (ids.length && Date.now() - inicio < 90000) {
+  while (ids.length && Date.now() - inicio < 60000) {
     if ((total - ids.length) % 8 === 0) presenca(token, conta, { aLer: Date.now(), feitos: total - ids.length, total: total });
     try { tratar(ids[0], conta, quem, token); } catch (e) { console.log('Email não lido: ' + e.message); }
     ids.shift();
