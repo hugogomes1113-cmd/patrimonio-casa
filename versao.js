@@ -1,2 +1,2 @@
 // Subir o número a cada alteração publicada.
-const VERSAO = { n: '1.14', d: '2026-12-28' };
+const VERSAO = { n: '1.15', d: '2026-12-28' };
