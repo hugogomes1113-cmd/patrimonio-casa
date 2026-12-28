@@ -27,6 +27,8 @@ O código dá acesso à pasta da app no Dropbox. Não o partilhem com mais ningu
 
 **Em cada conta:** primeiro, se não for a conta que montou o programa, partilhem com ela o projeto do Google como Leitor (sem isso, a procura automática falha). Quem o lê vê o código de ligação ao Dropbox, por isso só com contas vossas. Depois abram o link que a app mostra, autorizem e carreguem em **Ligar**. Funciona também no telemóvel. Na mesma página escolhe-se se as faturas ficam na Drive dessa conta; muda-se depois em **Definições**.
 
+A mesma compra vista na fatura e no aviso do banco conta uma só vez. Em cada fatura, "Não é nossa" passa a ignorar as seguintes do mesmo cliente.
+
 De 15 em 15 minutos, o programa procura faturas, e avisos do BPI de pagamentos com cartão, e entrega-os à app. Só lê emails, e na Drive só mexe no que ele próprio cria. O link é só para vocês.
 
 Para retirar uma conta: nas [ligações da Conta Google](https://myaccount.google.com/connections), removam o acesso do projeto.
