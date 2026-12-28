@@ -2,17 +2,22 @@
 const Leitura = (() => {
   const CAT = ['Água', 'Eletricidade', 'Gás', 'Telecomunicações', 'Habitação', 'Supermercado', 'Transportes', 'Saúde', 'Seguros', 'Educação', 'Restaurantes', 'Lazer', 'Subscrições', 'Impostos', 'Outros'];
   const UN = { 'Água': 'm³', 'Eletricidade': 'kWh', 'Gás': 'kWh' };
-  const FORN = [[/\bedp\b/, 'EDP', 1], [/endesa/, 'Endesa', 1], [/iberdrola/, 'Iberdrola', 1], [/goldenergy/, 'Goldenergy', 1], [/su eletricidade/, 'SU Eletricidade', 1], [/coopernico/, 'Coopérnico', 1], [/luzboa/, 'Luzboa', 1], [/plenitude/, 'Plenitude', 1], [/\bepal\b/, 'EPAL', 0], [/indaqua/, 'Indaqua', 0], [/\bsmas\b/, 'SMAS', 0], [/\badra\b|aguas d[aeo]s? [a-z]+/, null, 0], [/lisboagas|floene|portgas/, null, 2], [/\bmeo\b/, 'MEO', 3], [/\bnos comunicacoes|@nos\.pt|\bnos\.pt/, 'NOS', 3], [/vodafone/, 'Vodafone', 3], [/\bnowo\b/, 'NOWO', 3], [/\bdigi\b/, 'DIGI', 3], [/condominio/, null, 4], [/continente|modelo continente/, 'Continente', 5], [/pingo doce/, 'Pingo Doce', 5], [/\blidl\b/, 'Lidl', 5], [/auchan/, 'Auchan', 5], [/mercadona/, 'Mercadona', 5], [/via verde/, 'Via Verde', 6], [/\bgalp\b/, 'Galp', 6], [/repsol/, 'Repsol', 6], [/\bprio\b/, 'PRIO', 6], [/\bcp\.pt|comboios de portugal/, 'CP', 6], [/\buber\b/, 'Uber', 6], [/\bbolt\b/, 'Bolt', 6], [/farmacia/, null, 7], [/\bcuf\b/, 'CUF', 7], [/lusiadas/, 'Lusíadas', 7], [/fidelidade/, 'Fidelidade', 8], [/tranquilidade|generali/, 'Tranquilidade', 8], [/\bageas\b/, 'Ageas', 8], [/\ballianz\b/, 'Allianz', 8], [/ok seguros|ok! seguros/, 'OK! Seguros', 8], [/netflix/, 'Netflix', 12], [/spotify/, 'Spotify', 12], [/disney/, 'Disney+', 12], [/icloud|apple\.com/, 'Apple', 12], [/youtube|google play/, 'Google', 12], [/portal das financas|@at\.gov\.pt/, 'Finanças', 13]];
+  const FORN = [[/\bedp\b/, 'EDP', 1], [/endesa/, 'Endesa', 1], [/iberdrola/, 'Iberdrola', 1], [/goldenergy/, 'Goldenergy', 1], [/su eletricidade/, 'SU Eletricidade', 1], [/coopernico/, 'Coopérnico', 1], [/luzboa/, 'Luzboa', 1], [/plenitude/, 'Plenitude', 1], [/\bepal\b/, 'EPAL', 0], [/indaqua/, 'Indaqua', 0], [/\bsmas\b/, 'SMAS', 0], [/\badra\b|aguas d[aeo]s? [a-z]+/, null, 0], [/lisboagas|floene|portgas/, null, 2], [/\bmeo\b/, 'MEO', 3], [/\bnos comunicacoes|@nos\.pt|\bnos\.pt/, 'NOS', 3], [/vodafone/, 'Vodafone', 3], [/\bnowo\b/, 'NOWO', 3], [/\bdigi\b/, 'DIGI', 3], [/condominio/, null, 4], [/continente|modelo continente/, 'Continente', 5, 1], [/pingo doce/, 'Pingo Doce', 5], [/\blidl\b/, 'Lidl', 5], [/auchan/, 'Auchan', 5], [/mercadona/, 'Mercadona', 5], [/via verde/, 'Via Verde', 6], [/\bgalp\b/, 'Galp', 6], [/repsol/, 'Repsol', 6], [/\bprio\b/, 'PRIO', 6, 1], [/\bcp\.pt|comboios de portugal/, 'CP', 6], [/\buber\b/, 'Uber', 6, 1], [/\bbolt\b/, 'Bolt', 6, 1], [/farmacia/, null, 7], [/\bcuf\b/, 'CUF', 7], [/lusiadas/, 'Lusíadas', 7], [/fidelidade/, 'Fidelidade', 8], [/\btranquilidade\b|\bgenerali\b/, 'Tranquilidade', 8, 1], [/\bageas\b/, 'Ageas', 8], [/\ballianz\b/, 'Allianz', 8], [/ok seguros|ok! seguros/, 'OK! Seguros', 8], [/netflix/, 'Netflix', 12], [/spotify/, 'Spotify', 12], [/disney/, 'Disney+', 12, 1], [/icloud|apple\.com/, 'Apple', 12, 1], [/youtube|google play/, 'Google', 12, 1], [/portal das financas|@at\.gov\.pt/, 'Finanças', 13]];
   const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const okD = d => { if (!/^\d{4}-\d\d-\d\d$/.test(d || '')) return false; const x = new Date(d + 'T12:00'); return !isNaN(x) && iso(x) === d };
   const num = s => { if (typeof s === 'number') return isFinite(s) ? s : null; s = String(s ?? '').replace(/[€\s\u00a0]/g, ''); if (!s) return null; if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); return /^-?\d+(\.\d+)?$/.test(s) ? +s : null };
   const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-  const DT = /(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})|(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})|(\d{1,2})\s+(?:de\s+)?(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?\s+(?:de\s+)?(\d{4})/;
-  const data = s => { const m = DT.exec(s); if (!m) return null; const [a, b, c] = m[1] ? [m[1], m[2], m[3]] : m[4] ? [m[6], m[5], m[4]] : [m[9], MES.indexOf(m[8]) + 1, m[7]]; const d = a + '-' + String(b).padStart(2, '0') + '-' + String(c).padStart(2, '0'); return okD(d) ? d : null };
+  const DT = /(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})|(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})|(\d{1,2})\s+(?:de\s+)?(jan|ene|fev|feb|mar|abr|apr|mai|may|jun|jul|ago|aug|set|sep|out|oct|nov|dez|dec|dic)[a-z]*\.?\s+(?:de\s+)?(\d{4})/;
+  const data = s => { const m = DT.exec(s); if (!m) return null; const [a, b, c] = m[1] ? [m[1], m[2], m[3]] : m[4] ? [m[6], m[5], m[4]] : [m[9], MES.indexOf({ ene: 'jan', feb: 'fev', apr: 'abr', may: 'mai', aug: 'ago', sep: 'set', oct: 'out', dec: 'dez', dic: 'dez' }[m[8]] || m[8]) + 1, m[7]]; const d = a + '-' + String(b).padStart(2, '0') + '-' + String(c).padStart(2, '0'); return okD(d) ? d : null };
   const perto = (t, rx, f, n = 90) => { for (const m of t.matchAll(rx)) { const r = f(t.slice(m.index + m[0].length, m.index + m[0].length + n)); if (r != null) return r } return null };
-  const VAL = /(?:€|eur)?\s*(-?\d{1,3}(?:[. \u00a0]\d{3})+,\d{2}|-?\d+[.,]\d{2})(?!\d|[.,\/-]\d|\s*%|\s*kwh|\s*m3)/;
-  const euros = s => { const m = VAL.exec(s); return m ? num(/,\d\d$/.test(m[1]) ? m[1] : m[1].replace('.', ',')) : null };
+  // um valor em dinheiro; não junta números vizinhos ("5 5 64,02" é 64,02)
+  const DIN = '(-?\\d{1,3}(?:\\.\\d{3})+,\\d{2}|-?\\d{1,3}(?:,\\d{3})+\\.\\d{2}|-?\\d{1,3}(?: \\d{3})+,\\d{2}|-?\\d+[.,]\\d{2})(?!\\d|[.,\\/-]\\d|\\s*%|\\s*kwh|\\s*m3)';
+  const din = x => { x = x.replace(/ /g, ''); return /,\d\d$/.test(x) ? +x.replace(/\./g, '').replace(',', '.') : +x.replace(/,/g, '') };
+  const euros = s => { const m = new RegExp(DIN).exec(s); return m ? din(m[1]) : null };
+  const comMoeda = t => [...t.matchAll(new RegExp('(?:€|\\beur)\\s*' + DIN + '|' + DIN + '\\s*(?:€|eur\\b)', 'g'))].map(m => din(m[1] || m[2]));
+  // o maior dos valores à frente de "total": deixa para trás subtotais, impostos e colunas de tabelas
+  const maiorTotal = t => { const l = []; for (const m of t.matchAll(/(^|[^a-z-])total\b/g)) { const r = t.slice(m.index + m[0].length), fim = r.indexOf('\n') < 0 ? r.length : r.indexOf('\n'), v = euros(r.slice(0, Math.min(fim, 90))); if (v != null) l.push(v); else { const n = new RegExp('^\\s*(?:€\\s*' + DIN + '|' + DIN + '\\s*(?:€|eur\\b))').exec(r.slice(fim, fim + 60)); if (n) l.push(din(n[1] || n[2])) } } return l.length ? Math.max(...l) : null };
 
   const lerQR = s => {
     if (!/^A:\d{9}\*/.test(s || '')) return null;
@@ -25,23 +30,27 @@ const Leitura = (() => {
     const t = norm(o.texto).replace(/m³/g, 'm3').replace(/[ \t\u00a0]+/g, ' '), cab = norm(o.de + ' ' + o.assunto), q = lerQR(o.qr);
     let valor = q?.valor ?? null, aviso = null;
     if (valor == null) {
-      for (const rx of [/(?:total|valor|montante|importancia|quantia) (?:total )?(?:a|por) (?:pagar|debitar|cobrar|liquidar)|valor do debito/g, /total (?:da |do )?(?:fatura|factura|documento|recibo)|valor (?:da |total da )?(?:fatura|factura)|montante (?:total|da fatura)|valor total/g, /(?:total pago|valor pago|amount (?:due|paid)|total due|order total|total paid)/g, /\btotal\b(?! de\b)/g]) if ((valor = perto(t, rx, euros)) != null) break;
-      if (valor == null) { const l = [...t.matchAll(/(?:€|eur)\s*(\d[\d. ]*,\d\d)|(\d[\d. ]*,\d\d)\s*(?:€|eur\b)/g)].map(m => num(m[1] || m[2])).filter(x => x > 0); if (l.length) valor = Math.max(...l) }
-      aviso = valor == null ? 'Não encontrei o valor. Vejam o documento.' : 'Valor lido do texto. Confirmem antes de anotar.';
+      for (const rx of [/(?:total|valor|montante|importancia|quantia|importe) (?:total )?(?:a|por) (?:pagar|debitar|cobrar|liquidar|abonar)|valor do debito/g, /total (?:da |do |de la )?(?:fatura|factura|documento|recibo|encomenda|pedido)\b|valor (?:da |total da )?(?:fatura|factura)|montante (?:total|da fatura)|importe total|valor total/g, /total pago|total pagado|valor pago|importe pagado|amount (?:due|paid)|total (?:due|paid)|(?:order|grand) total/g]) if ((valor = perto(t, rx, euros)) != null) break;
+      valor ??= maiorTotal(t); if (valor == null) { const l = comMoeda(t).filter(x => x > 0); if (l.length) valor = Math.max(...l) }
+      aviso = valor == null ? 'Não encontrei o valor. Vejam o documento.' : !/€|\beur/.test(t) && /\$|\busd\b|£|\bgbp\b/.test(t) ? 'O valor não parece estar em euros. Confirmem no documento.' : 'Valor lido do texto. Confirmem antes de anotar.';
     }
-    const dia = q?.data || perto(t, /data (?:de )?(?:emissao|da fatura|fatura|do documento)|emitid[ao] (?:em|a)|issue date|invoice date/g, data, 40) || (okD(o.data) ? o.data : null);
+    const dia = q?.data || perto(t, /data (?:de )?(?:emissao|da fatura|fatura|do documento)|fecha (?:de )?(?:la )?(?:factura|emision|expedicion)|emitid[ao] (?:em|a)|issue date|invoice date/g, data, 40) || (okD(o.data) ? o.data : null);
     const venc = perto(t, /(?:data[ -])?limite (?:de |para )?pagamento|data de vencimento|vencimento|pagar ate|pagamento ate|sera debitad[ao]|data (?:do |de )?debito|due date/g, data, 60);
     const mail = (/[\w.+-]+@([\w.-]+)/.exec(norm(o.de)) || [])[1] || '';
     const chaves = [q?.nif && 'nif-' + q.nif, mail && !/^(gmail|hotmail|outlook|icloud|sapo|live)\./.test(mail) && 'de-' + mail].filter(Boolean);
     const regra = chaves.map(k => o.regras?.[k]).find(Boolean);
-    const f = FORN.find(x => x[0].test(cab)) || FORN.find(x => x[0].test(t.slice(0, 1500)));
-    const rem = String(o.de || '').replace(/<.*>/, '').replace(/"/g, '').trim();
+    const pessoal = !mail || /^(gmail|hotmail|outlook|icloud|sapo|live|yahoo)\./.test(mail), limpo = t.replace(/portugal continente[^\n]*|continente e ilhas/g, '');
+    const f = FORN.find(x => x[0].test(cab)) || (pessoal ? FORN.find(x => !x[3] && x[0].test(limpo.slice(0, 1500))) : null);
+    const loja = /^\s*\[([^\]]{2,40})\]/.exec(o.assunto || '')?.[1];
+    let rem = String(o.de || '').replace(/<.*>/, '').replace(/"/g, '').trim(); if (/@|^(no-?reply|nao-?responder|info|geral|faturas?|facturas?|billing|clientes?|apoio)$/i.test(rem)) rem = '';
+    if (pessoal && (o.proprias || []).includes((/[\w.+-]+@[\w.-]+/.exec(norm(o.de)) || [])[0])) rem = '';
+    const dom = !pessoal && mail.split('.').slice(/\.(com|co|org)\.\w\w$/.test(mail) ? -3 : -2)[0], doDom = dom ? dom[0].toUpperCase() + dom.slice(1) : '';
     let categoria = regra?.categoria || (f ? CAT[f[2]] : /\bkwh\b/.test(t) ? 'Eletricidade' : /\bagua\b/.test(t) && /\bm3\b/.test(t) ? 'Água' : 'Outros');
     if (!regra && f && ['Galp', 'Repsol'].includes(f[1]) && /\bkwh\b/.test(t)) categoria = /eletricidade|electricidade/.test(t) ? 'Eletricidade' : 'Gás';
     const un = UN[categoria];
     const consumo = un && perto(t, /consumo(?:s)?(?: total| faturado| medido| real| estimado| do periodo| de agua| de eletricidade| de gas)*/g, s => { const m = (un === 'm³' ? /(\d[\d.]*(?:,\d+)?) ?m3/ : /(\d[\d.]*(?:,\d+)?) ?kwh/).exec(s); const v = m && num(m[1]); return v > 0 ? v : null }, 60);
-    const nm = /(?:fatura|factura|recibo)(?:[ -]recibo)?\s*(?:n\.?[º°o]\.?|numero|:)*\s*((?:ft|fr|fs|rc|rg|fac|fat)[ .]?[\w.-]*\/?\w+)/.exec(t);
-    return { nome: regra?.nome || f?.[1] || rem.slice(0, 60) || 'Fornecedor por identificar', categoria, quem: regra?.quem || null, valor, data: dia, vencimento: venc, numero: q?.numero || (nm && /\d/.test(nm[1]) ? nm[1].toUpperCase() : null), consumo: consumo || null, unidade: consumo ? un : null, aviso: q?.anulada ? 'O documento está marcado como anulado.' : /^R[CG]$/.test(q?.tipo) ? 'É um recibo de pagamento: vejam se a fatura já está anotada.' : q?.tipo === 'NC' ? 'É uma nota de crédito: entra com valor negativo.' : aviso, qr: !!q, chaves };
+    const nm = /(?:fatura|factura|recibo)(?:[ -]recibo)?\s*(?:n\.?[º°o]\.?|numero|:)*\s*#?((?:ft|fr|fs|rc|rg|fac|fat|fa)[ .]?[\w.-]*\/?\w+)/.exec(t);
+    return { nome: regra?.nome || f?.[1] || loja || rem.slice(0, 60) || doDom || 'Fornecedor por identificar', categoria, quem: regra?.quem || null, valor, data: dia, vencimento: venc, numero: q?.numero || (nm && /\d/.test(nm[1]) ? nm[1].toUpperCase() : null), consumo: consumo || null, unidade: consumo ? un : null, aviso: q?.anulada ? 'O documento está marcado como anulado.' : /^R[CG]$/.test(q?.tipo) ? 'É um recibo de pagamento: vejam se a fatura já está anotada.' : q?.tipo === 'NC' ? 'É uma nota de crédito: entra com valor negativo.' : aviso, qr: !!q, chaves };
   };
 
   // --- ficheiros ---
@@ -58,5 +67,5 @@ const Leitura = (() => {
     const id = ++nid; esperas.set(id, { bem, mal, t: setTimeout(() => { esperas.delete(id); mal(Error('demorou')) }, 45000) }); tr.postMessage({ id, buf, nome });
   });
   const ficheiro = async (buf, nome) => { try { try { return await emFundo(buf, nome) } catch (e) { if (!e.semWorker && !/OffscreenCanvas|document|not defined|undefined/i.test(e.message)) throw e; return await naPagina(buf.slice(0), nome) } } catch (e) { return { texto: '', qr: null, erro: e?.name === 'PasswordException' ? 'O PDF tem palavra-passe. Vejam o valor no original.' : 'Não consegui ler o anexo. Vejam o original.' } } };
-  return { CAT, UN, norm, iso, okD, num, lerQR, analisa, ficheiro, abrePdf, pinta };
+  return { VERSAO: 2, CAT, UN, norm, iso, okD, num, lerQR, analisa, ficheiro, abrePdf, pinta };
 })();
