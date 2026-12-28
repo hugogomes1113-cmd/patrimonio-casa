@@ -17,7 +17,7 @@ const Leitura = (() => {
   const euros = s => { const m = new RegExp(DIN).exec(s); return m ? din(m[1]) : null };
   const comMoeda = t => [...t.matchAll(new RegExp('(?:€|\\beur)\\s*' + DIN + '|' + DIN + '\\s*(?:€|eur\\b)', 'g'))].filter(m => !PROMO.test(t.slice(Math.max(0, m.index - 45), m.index))).map(m => din(m[1] || m[2]));
   // o maior dos valores à frente de "total": deixa para trás subtotais, impostos e colunas de tabelas
-  const maiorTotal = t => { const l = []; for (const m of t.matchAll(/(^|[^a-z-])total\b/g)) { const r = t.slice(m.index + m[0].length), fim = r.indexOf('\n') < 0 ? r.length : r.indexOf('\n'), v = euros(r.slice(0, Math.min(fim, 90))); if (v != null) l.push(v); else { const n = new RegExp('^\\s*(?:€\\s*' + DIN + '|' + DIN + '\\s*(?:€|eur\\b))').exec(r.slice(fim, fim + 60)); if (n) l.push(din(n[1] || n[2])) } } return l.length ? Math.max(...l) : null };
+  const maiorTotal = t => { const l = []; for (const m of t.matchAll(/(^|[^a-z-])total\b/g)) { const r = t.slice(m.index + m[0].length), fim = r.indexOf('\n') < 0 ? r.length : r.indexOf('\n'), v = euros(r.slice(0, Math.min(fim, 90))); if (v != null) l.push(v); else { const n = new RegExp('^\\s*(?:€\\s*' + DIN + '|' + DIN + '\\s*(?:€|eur\\b))').exec(r.slice(fim, fim + 60)); if (n) l.push(din(n[1] || n[2])) } } return !l.length ? null : Math.max(...l) > 0 ? Math.max(...l) : Math.min(...l) };
 
   // o capital social, obrigatório no rodapé das empresas, não é um valor a pagar
   const semRodape = t => t.replace(/capital (?:social|estatutario|share)[^\n]{0,60}?\d[\d., ]*(?:\s*(?:€|eur\w*))?/g, ' ').replace(/(?:€|eur)?\s*\d[\d., ]*\s*(?:€|eur\w*)?\s*(?:de |of )?(?:capital social|share capital)/g, ' ');
@@ -73,7 +73,7 @@ const Leitura = (() => {
     const un = UN[categoria];
     const consumo = un && perto(t, /consumo(?:s)?(?: total| faturado| medido| real| estimado| do periodo| de agua| de eletricidade| de gas)*/g, s => { const m = (un === 'm³' ? /(\d[\d.]*(?:,\d+)?) ?m3/ : /(\d[\d.]*(?:,\d+)?) ?kwh/).exec(s); const v = m && num(m[1]); return v > 0 ? v : null }, 60);
     const nm = /(?:fatura|factura|recibo)(?:[ -]recibo)?\s*(?:n\.?[º°o]\.?|numero|:)*\s*#?((?:ft|fr|fs|rc|rg|fac|fat|fa)[ .]?[\w.-]*\/?\w+)/.exec(t);
-    return { nome: regra?.nome || f?.[1] || entre || rem.slice(0, 60) || doDom || 'Fornecedor por identificar', categoria, quem: regra?.quem || null, valor, data: dia, vencimento: venc, numero: q?.numero || (nm && /\d/.test(nm[1]) ? nm[1].toUpperCase() : null), consumo: consumo || null, unidade: consumo ? un : null, aviso: q?.anulada ? 'O documento está marcado como anulado.' : /^R[CG]$/.test(q?.tipo) ? 'É um recibo de pagamento: vejam se a fatura já está anotada.' : q?.tipo === 'NC' ? 'É uma nota de crédito: entra com valor negativo.' : aviso, qr: !!q, chaves, ...deQuem(t, q) };
+    return { nome: regra?.nome || f?.[1] || entre || rem.slice(0, 60) || doDom || 'Fornecedor por identificar', categoria, quem: regra?.quem || null, valor, data: dia, vencimento: venc, numero: q?.numero || (nm && /\d/.test(nm[1]) ? nm[1].toUpperCase() : null), consumo: consumo || null, unidade: consumo ? un : null, aviso: q?.anulada ? 'O documento está marcado como anulado.' : /^R[CG]$/.test(q?.tipo) ? 'É um recibo de pagamento: vejam se a fatura já está anotada.' : q?.tipo === 'NC' ? 'É uma nota de crédito: entra com valor negativo.' : aviso && valor < 0 ? 'É um valor a receber: entra com valor negativo. Confirmem antes de anotar.' : aviso, qr: !!q, chaves, ...deQuem(t, q) };
   };
 
   // --- ficheiros ---
