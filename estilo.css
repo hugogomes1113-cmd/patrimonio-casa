@@ -69,3 +69,4 @@ form>label.m{align-content:end}
 .tr1,.tr2{display:block;width:22px;height:0;border-top:4px solid var(--acao)}.tr2{border-top:3px dotted var(--ink)}
 .mm{margin:26px 6px 0;padding-top:12px;border-top:2px solid var(--line);flex-wrap:nowrap}
 .xl{padding:8px 0;border-bottom:1px solid var(--line)}.xl>button{width:100%;flex-wrap:nowrap;text-align:left;overflow-wrap:anywhere}.xl [aria-pressed=false]{opacity:.6}
+@media(pointer:coarse){dialog::before{content:'';display:block;width:44px;height:5px;border-radius:9px;background:var(--line);margin:-10px auto 14px}}
