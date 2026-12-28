@@ -66,3 +66,4 @@ a.b{display:inline-flex;align-items:center;justify-content:center}
 @media(max-width:430px){#marca{font-size:15.5px;white-space:nowrap}#sinc{font-size:13px;padding:0 10px}}
 .visto{background:none;border:3px solid var(--line);color:var(--naacao)}[aria-pressed=true]>.visto{background:var(--acao);border-color:var(--acao)}
 form>label.m{align-content:end}
+.tr1,.tr2{display:block;width:22px;height:0;border-top:4px solid var(--acao)}.tr2{border-top:3px dotted var(--ink)}
