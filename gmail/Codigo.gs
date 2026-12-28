@@ -40,7 +40,7 @@ function correr() {
   const tranca = LockService.getUserLock();
   if (!tranca.tryLock(1000)) return 0;
   try {
-    const token = tokenDropbox(), conta = minhaConta(), novas = procurar(token, conta);
+    const token = tokenDropbox(), conta = minhaConta(), novas = procurar(token, conta) + reler(token, conta);
     if (contaDrive(token) === conta) arquivar(token, conta);
     props().setProperty('visto', String(Date.now()));
     presenca(token, conta);
@@ -104,6 +104,22 @@ function procurar(token, conta) {
     novas++;
   }
   return novas;
+}
+
+// a app pede para ler outra vez alguns emails, quando a leitura das faturas melhora
+function reler(token, conta) {
+  const inicio = Date.now(), ficheiro = '/reler/' + conta.replace(/[^\w.@+-]/g, '_') + '.json', b = baixar(token, ficheiro);
+  if (!b) return 0;
+  let ids = [];
+  try { ids = JSON.parse(b.getDataAsString('UTF-8')).ids.filter(i => /^[0-9a-f]+$/i.test(i)); } catch (e) { }
+  const quem = props().getProperty('quem') || 'c', total = ids.length;
+  while (ids.length && Date.now() - inicio < 90000) {
+    if ((total - ids.length) % 8 === 0) presenca(token, conta, { aLer: Date.now(), feitos: total - ids.length, total: total });
+    try { tratar(ids[0], conta, quem, token); } catch (e) { console.log('Email não lido: ' + e.message); }
+    ids.shift();
+  }
+  if (ids.length) enviar(token, ficheiro, json({ ids: ids })); else dropbox(token, 'files/delete_v2', { path: ficheiro });
+  return total - ids.length;
 }
 
 function tratar(id, conta, quem, token) {

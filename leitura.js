@@ -15,10 +15,15 @@ const Leitura = (() => {
   const DIN = '(-?\\d{1,3}(?:\\.\\d{3})+,\\d{2}|-?\\d{1,3}(?:,\\d{3})+\\.\\d{2}|-?\\d{1,3}(?: \\d{3})+,\\d{2}|-?\\d+[.,]\\d{2})(?!\\d|[.,\\/-]\\d|\\s*%|\\s*kwh|\\s*m3)';
   const din = x => { x = x.replace(/ /g, ''); return /,\d\d$/.test(x) ? +x.replace(/\./g, '').replace(',', '.') : +x.replace(/,/g, '') };
   const euros = s => { const m = new RegExp(DIN).exec(s); return m ? din(m[1]) : null };
-  const comMoeda = t => [...t.matchAll(new RegExp('(?:€|\\beur)\\s*' + DIN + '|' + DIN + '\\s*(?:€|eur\\b)', 'g'))].map(m => din(m[1] || m[2]));
+  const comMoeda = t => [...t.matchAll(new RegExp('(?:€|\\beur)\\s*' + DIN + '|' + DIN + '\\s*(?:€|eur\\b)', 'g'))].filter(m => !PROMO.test(t.slice(Math.max(0, m.index - 45), m.index))).map(m => din(m[1] || m[2]));
   // o maior dos valores à frente de "total": deixa para trás subtotais, impostos e colunas de tabelas
   const maiorTotal = t => { const l = []; for (const m of t.matchAll(/(^|[^a-z-])total\b/g)) { const r = t.slice(m.index + m[0].length), fim = r.indexOf('\n') < 0 ? r.length : r.indexOf('\n'), v = euros(r.slice(0, Math.min(fim, 90))); if (v != null) l.push(v); else { const n = new RegExp('^\\s*(?:€\\s*' + DIN + '|' + DIN + '\\s*(?:€|eur\\b))').exec(r.slice(fim, fim + 60)); if (n) l.push(din(n[1] || n[2])) } } return l.length ? Math.max(...l) : null };
 
+  // o capital social, obrigatório no rodapé das empresas, não é um valor a pagar
+  const semRodape = t => t.replace(/capital (?:social|estatutario|share)[^\n]{0,60}?\d[\d., ]*(?:\s*(?:€|eur\w*))?/g, ' ').replace(/(?:€|eur)?\s*\d[\d., ]*\s*(?:€|eur\w*)?\s*(?:de |of )?(?:capital social|share capital)/g, ' ');
+  // valores de campanhas, limites e saldos, quando não há nenhum "total" por onde escolher
+  const PROMO = /(?:superior|acima|a partir|minim|desconto|vale de|saldo|plafond|limite|poup|ganh|oferta|cashback|ate|gratis em|gratuitos? em)[^\n\d]{0,30}$/;
+  const MAXIMO = 100000;
   const lerQR = s => {
     if (!/^A:\d{9}\*/.test(s || '')) return null;
     const c = Object.fromEntries(s.split('*').map(x => [x.slice(0, x.indexOf(':')), x.slice(x.indexOf(':') + 1)]));
@@ -27,11 +32,12 @@ const Leitura = (() => {
   };
   // o: {texto, qr, de, assunto, data, regras}
   const analisa = o => {
-    const t = norm(o.texto).replace(/m³/g, 'm3').replace(/[ \t\u00a0]+/g, ' '), cab = norm(o.de + ' ' + o.assunto), q = lerQR(o.qr);
+    const t = semRodape(norm(o.texto).replace(/m³/g, 'm3').replace(/[ \t\u00a0\u202f\u2009]+/g, ' ')), cab = norm(o.de + ' ' + o.assunto), q = lerQR(o.qr);
     let valor = q?.valor ?? null, aviso = null;
     if (valor == null) {
       for (const rx of [/(?:total|valor|montante|importancia|quantia|importe) (?:total )?(?:a|por) (?:pagar|debitar|cobrar|liquidar|abonar)|valor do debito/g, /total (?:da |do |de la )?(?:fatura|factura|documento|recibo|encomenda|pedido)\b|valor (?:da |total da )?(?:fatura|factura)|montante (?:total|da fatura)|importe total|valor total/g, /total pago|total pagado|valor pago|importe pagado|amount (?:due|paid)|total (?:due|paid)|(?:order|grand) total/g]) if ((valor = perto(t, rx, euros)) != null) break;
-      valor ??= maiorTotal(t); if (valor == null) { const l = comMoeda(t).filter(x => x > 0); if (l.length) valor = Math.max(...l) }
+      valor ??= maiorTotal(t); if (valor == null) { const l = comMoeda(t).filter(x => x > 0 && x < MAXIMO); if (l.length) valor = Math.max(...l) }
+      if (valor != null && Math.abs(valor) >= MAXIMO) valor = null;
       aviso = valor == null ? 'Não encontrei o valor. Vejam o documento.' : !/€|\beur/.test(t) && /\$|\busd\b|£|\bgbp\b/.test(t) ? 'O valor não parece estar em euros. Confirmem no documento.' : 'Valor lido do texto. Confirmem antes de anotar.';
     }
     const dia = q?.data || perto(t, /data (?:de )?(?:emissao|da fatura|fatura|do documento)|fecha (?:de )?(?:la )?(?:factura|emision|expedicion)|emitid[ao] (?:em|a)|issue date|invoice date/g, data, 40) || (okD(o.data) ? o.data : null);
@@ -67,5 +73,5 @@ const Leitura = (() => {
     const id = ++nid; esperas.set(id, { bem, mal, t: setTimeout(() => { esperas.delete(id); mal(Error('demorou')) }, 45000) }); tr.postMessage({ id, buf, nome });
   });
   const ficheiro = async (buf, nome) => { try { try { return await emFundo(buf, nome) } catch (e) { if (!e.semWorker && !/OffscreenCanvas|document|not defined|undefined/i.test(e.message)) throw e; return await naPagina(buf.slice(0), nome) } } catch (e) { return { texto: '', qr: null, erro: e?.name === 'PasswordException' ? 'O PDF tem palavra-passe. Vejam o valor no original.' : 'Não consegui ler o anexo. Vejam o original.' } } };
-  return { VERSAO: 2, CAT, UN, norm, iso, okD, num, lerQR, analisa, ficheiro, abrePdf, pinta };
+  return { VERSAO: 3, CAT, UN, norm, iso, okD, num, lerQR, analisa, ficheiro, abrePdf, pinta };
 })();
