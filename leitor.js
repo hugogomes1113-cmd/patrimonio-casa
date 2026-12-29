@@ -19,7 +19,10 @@ const Leitor = (() => {
     } } finally { d.destroy() }
     return { texto: texto.slice(0, 20000), qr };
   };
-  const imagem = async buf => { const b = await createImageBitmap(new Blob([buf])), k = Math.min(1, 1800 / Math.max(b.width, b.height)), c = tela(b.width * k, b.height * k); ctx(c).drawImage(b, 0, 0, c.width, c.height); return { texto: '', qr: qrDe(c) } };
-  return { ler: (buf, nome) => /\.pdf$/i.test(nome) ? pdf(buf) : imagem(buf) };
+  // numa foto da fatura inteira o código fica pequeno: se não aparecer à primeira, tenta com mais detalhe
+  const imagem = async buf => { const b = await createImageBitmap(new Blob([buf])), g = Math.max(b.width, b.height); let qr = null; for (const lado of [1800, 3200]) { if (lado > 1800 && g <= 1800) break; const k = Math.min(1, lado / g), c = tela(b.width * k, b.height * k); ctx(c).drawImage(b, 0, 0, c.width, c.height); qr = qrDe(c); c.width = c.height = 0; if (qr) break } b.close?.(); return { texto: '', qr } };
+  // um instante da câmara, já em pontos
+  const quadro = i => { const r = jsQR(i.data, i.width, i.height, { inversionAttempts: 'dontInvert' }); return { qr: r && fiscal(r.data) ? r.data : null } };
+  return { quadro, ler: (buf, nome) => /\.pdf$/i.test(nome) ? pdf(buf) : imagem(buf) };
 })();
-if (noWorker) onmessage = async e => { const { id, buf, nome } = e.data; try { postMessage({ id, r: await Leitor.ler(buf, nome) }) } catch (x) { postMessage({ id, erro: x?.name || 'Error', msg: String(x?.message || x) }) } };
+if (noWorker) onmessage = async e => { const { id, buf, nome, img } = e.data; try { postMessage({ id, r: img ? Leitor.quadro(img) : await Leitor.ler(buf, nome) }) } catch (x) { postMessage({ id, erro: x?.name || 'Error', msg: String(x?.message || x) }) } };

@@ -84,11 +84,12 @@ const Leitura = (() => {
   let tr = null, nid = 0; const esperas = new Map();
   const fimT = () => { tr?.terminate(); tr = false; for (const f of esperas.values()) f.mal(Object.assign(Error('worker'), { semWorker: true })); esperas.clear() };
   const naPagina = async (buf, nome) => { await libs(); if (typeof Leitor === 'undefined') await lib('leitor.js'); return Leitor.ler(buf, nome) };
-  const emFundo = (buf, nome) => new Promise((bem, mal) => {
+  const emFundo = (buf, nome, img) => new Promise((bem, mal) => {
     if (tr === null) try { tr = new Worker('leitor.js'); tr.onmessage = e => { const f = esperas.get(e.data.id); if (!f) return; esperas.delete(e.data.id); clearTimeout(f.t); e.data.erro ? f.mal(Object.assign(Error(e.data.msg), { name: e.data.erro })) : f.bem(e.data.r) }; tr.onerror = fimT } catch { tr = false }
     if (!tr) return mal(Object.assign(Error('worker'), { semWorker: true }));
-    const id = ++nid; esperas.set(id, { bem, mal, t: setTimeout(() => { esperas.delete(id); mal(Error('demorou')) }, 45000) }); tr.postMessage({ id, buf, nome });
+    const id = ++nid; esperas.set(id, { bem, mal, t: setTimeout(() => { esperas.delete(id); mal(Error('demorou')) }, 45000) }); tr.postMessage({ id, buf, nome, img });
   });
+  const quadro = async img => { try { return (await emFundo(null, '', img)).qr } catch (e) { if (!e.semWorker) return null; await libs(); if (typeof Leitor === 'undefined') await lib('leitor.js'); return Leitor.quadro(img).qr } };
   const ficheiro = async (buf, nome) => { try { try { return await emFundo(buf, nome) } catch (e) { if (!e.semWorker && !/OffscreenCanvas|document|not defined|undefined/i.test(e.message)) throw e; return await naPagina(buf.slice(0), nome) } } catch (e) { return { texto: '', qr: null, erro: e?.name === 'PasswordException' ? 'O PDF tem palavra-passe. Vejam o valor no original.' : 'Não consegui ler o anexo. Vejam o original.' } } };
-  return { VERSAO: 6, loja, CAT, UN, norm, iso, okD, num, lerQR, analisa, ficheiro, abrePdf, pinta };
+  return { VERSAO: 6, loja, CAT, UN, norm, iso, okD, num, lerQR, analisa, ficheiro, quadro, abrePdf, pinta };
 })();
