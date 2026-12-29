@@ -6,3 +6,6 @@ self.addEventListener('fetch', e => { const u = new URL(e.request.url); if (e.re
   // bibliotecas, letras e ícones não mudam: saem logo da cópia guardada
   if (/\/(lib|icones)\//.test(u.pathname)) return e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(guarda)));
   e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(guarda).catch(() => caches.match(e.request).then(r => r || caches.match('./')))) });
+// avisos enviados pelo programa da Google, mesmo com a app fechada
+self.addEventListener('push', e => { let m = {}; try { m = e.data?.json() || {} } catch {} e.waitUntil(self.registration.showNotification(String(m.titulo || 'Chegou uma fatura'), { body: String(m.texto || 'Abram a app para ver.'), icon: 'icones/icone-192.png', badge: 'icones/icone-192.png', lang: 'pt-PT' })) });
+self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async l => { const c = l.find(x => x.url.startsWith(self.registration.scope)); if (c) { try { await c.focus(); return c.postMessage({ ir: 'faturas' }) } catch {} } return clients.openWindow('./#faturas') })) });
